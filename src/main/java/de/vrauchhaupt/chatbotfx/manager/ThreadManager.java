@@ -45,7 +45,7 @@ public class ThreadManager extends AbstractManager implements Thread.UncaughtExc
     }
 
     public Thread startThread(String threadName, Runnable runnable, Consumer<Thread> onThreadFinished) {
-        System.out.println("Starting worker thread '" + threadName + "'");
+        //System.out.println("Starting worker thread '" + threadName + "'");
         final Thread returnValue = new Thread(() -> {
             try {
                 runnable.run();
@@ -57,7 +57,7 @@ public class ThreadManager extends AbstractManager implements Thread.UncaughtExc
             } finally {
                 if (onThreadFinished != null)
                     onThreadFinished.accept(Thread.currentThread());
-                System.out.println("Finished with worker thread '" + threadName + "'");
+                //System.out.println("Finished with worker thread '" + threadName + "'");
             }
         });
         returnValue.setName(threadName);

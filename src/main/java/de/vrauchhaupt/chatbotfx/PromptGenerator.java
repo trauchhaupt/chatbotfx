@@ -125,7 +125,7 @@ public class PromptGenerator implements IPrintFunction {
             if (path == null)
                 return;
             Files.write(path, imageBytes);
-            System.out.println("Image File ->" + path.toString());
+            System.out.println("Image File ->" + path);
         } catch (IOException e) {
             e.printStackTrace();
         }

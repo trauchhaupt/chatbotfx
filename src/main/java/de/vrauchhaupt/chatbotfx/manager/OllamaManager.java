@@ -191,8 +191,7 @@ public class OllamaManager extends AbstractManager {
             Path modelCardsDirectory = SettingsManager.instance().getPathToLlmModelCards();
             Path path = modelCardsDirectory.resolve(LlmModelCardManager.instance().getSelectedLlModelCard().getModelCardName() + ".png");
             if (Files.exists(path) && messages.isEmpty()) {
-                logLn("Attaching image '" + path + "' to LLM message.");
-                // @TODO .. add the correct way to add the image
+                //logLn("Attaching image '" + path + "' to LLM message.");
                 ollamaChatRequestModel.withMessage(OllamaChatMessageRole.SYSTEM, systemNotice);
             } else {
                 ollamaChatRequestModel.withMessage(OllamaChatMessageRole.SYSTEM, systemNotice);
@@ -209,6 +208,9 @@ public class OllamaManager extends AbstractManager {
         streamHandler.setChatMessageIndex(newChatMessageId);
         currentAskingThread = ThreadManager.instance().startThread("Asking Ollama Thread", () -> {
                     try {
+                        logLn(ollamaChatRequestModel.getMessages().stream()
+                                .map(x -> x.getRole() + ":" + x.getResponse())
+                                .collect(Collectors.joining("\n")));
                         OllamaChatResult chatResult = chat(ollamaChatRequestModel, null);
                         if (chatResult.getResponseModel().getError() != null) {
                             throw new RuntimeException("Error code " + chatResult.getResponseModel().getError() + " was given!");
@@ -267,7 +269,11 @@ public class OllamaManager extends AbstractManager {
             Path ggufFile = llmModelFileForModelCard.getValue();
             Path modelFile = ggufFile.getParent().resolve(llmModelFileForModelCard.getKey() + "_ModelFile.txt");
             try (FileWriter fw = new FileWriter(modelFile.toFile())) {
-                fw.write("FROM \"" + ggufFile.toAbsolutePath() + "\"\n");
+                String fileName = ggufFile.toAbsolutePath().toString();
+                if (fileName.endsWith("of-00002.gguf")) {
+                    fileName = fileName.substring(0, fileName.length() - 20) + "*.gguf";
+                }
+                fw.write("FROM \"" + fileName + "\"\n");
             } catch (IOException e) {
 
                 throw new RuntimeException("Could not write modelfile for llm model at '" + modelFile.toAbsolutePath() + "'", e);
@@ -357,6 +363,7 @@ public class OllamaManager extends AbstractManager {
         long startDate = new Date().getTime();
         long size = 0;
         Path debugFile = null;
+        request.setThink(false);
         request.setUseTools(false);
         request.setTools(new ArrayList<>());
         try {

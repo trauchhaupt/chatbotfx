@@ -26,7 +26,7 @@ public class PrintingManager extends AbstractManager {
     }
 
     public void addToPrintingQueue(TtsSentence ttsSentence) {
-        logLn("Adding to PQ '" + ttsSentence.getText() + "'");
+        //logLn("Adding to PQ '" + ttsSentence.getText() + "'");
         queueToWrite.add(ttsSentence);
     }
 
@@ -36,7 +36,7 @@ public class PrintingManager extends AbstractManager {
             TtsSentence ttsSentence = queueToWrite.poll();
             if (ttsSentence == null)
                 continue;
-            logLn("Printing PQ '" + ttsSentence.getText() + "'");
+            //logLn("Printing PQ '" + ttsSentence.getText() + "'");
             int textWidth = 0;
             boolean firstWord = true;
             ChatViewModel.instance().appendAssistant(ttsSentence);

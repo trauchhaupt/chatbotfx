@@ -29,7 +29,7 @@ public class ChatbotLlmStreamHandler implements IMessaging, OllamaChatTokenHandl
         if (curSentence == null || curSentence.trim().equals(""))
             return;
 
-        logLn("Original sentence '" + curSentence + "'");
+        //logLn("Original sentence '" + curSentence + "'");
         curSentence = cleanWith(curSentence).trim();
         TtsSentence ttsSentence = new TtsSentence(curSentence, chatMessageIndex);
         PrintingManager.instance().addToPrintingQueue(ttsSentence);
@@ -59,7 +59,7 @@ public class ChatbotLlmStreamHandler implements IMessaging, OllamaChatTokenHandl
         for (String splittedMessage : splittedMessages) {
             if (splittedMessage.isEmpty() || splittedMessage.isBlank())
                 continue;
-            logLn("Original sentence '" + splittedMessage + "'");
+            //logLn("Original sentence '" + splittedMessage + "'");
             splittedMessage = cleanWith(splittedMessage).trim();
             TtsSentence ttsSentence = new TtsSentence(splittedMessage, chatMessageIndex);
             PrintingManager.instance().addToPrintingQueue(ttsSentence);

@@ -100,7 +100,7 @@ public class PiperManager extends AbstractManager {
 
                 while ((numBytesRead = rawSoundIs.read(buffer)) != -1) {
                     line.write(buffer, 0, numBytesRead);
-                    if ( stopPlaying)
+                    if (stopPlaying)
                         break;
                 }
                 line.drain();
@@ -182,8 +182,8 @@ public class PiperManager extends AbstractManager {
             try (OutputStream outputStream = piperProcess.getOutputStream()) {
                 String withoutAsterix = ttsSentence.getText().replace('*', ' ');
                 String cleanStutter = withoutAsterix.replaceAll("\\b(\\w)-\\1?(\\w+)", "$1$2");
-                if (!cleanStutter.equals(ttsSentence.getText()))
-                    System.out.println("Removed stuttering from \n'" + ttsSentence.getText() + "'\nto\n'" + cleanStutter + "'");
+                /*if (!cleanStutter.equals(ttsSentence.getText()))
+                    System.out.println("Removed stuttering from \n'" + ttsSentence.getText() + "'\nto\n'" + cleanStutter + "'");*/
                 outputStream.write(cleanStutter.getBytes(StandardCharsets.UTF_8));
                 outputStream.flush();
             }
@@ -217,7 +217,7 @@ public class PiperManager extends AbstractManager {
         }
         stopPlaying = false;
         queueOfTextsToProduce.add(ttsSentence);
-        logLn("Adding to TTSQ '" + ttsSentence.getText() + "'");
+        //logLn("Adding to TTSQ '" + ttsSentence.getText() + "'");
     }
 
     @Override

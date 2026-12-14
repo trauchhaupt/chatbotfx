@@ -133,6 +133,10 @@ public class LlmModelCardManager extends AbstractManager {
             return;
         String fileName = path.getFileName().toString();
         String modelName = fileName.substring(0, fileName.length() - 5);
+        if (modelName.endsWith("-00002-of-00002") ||
+                modelName.endsWith("-00001-of-00002")) {
+            modelName = modelName.substring(0, modelName.length() - 15);
+        }
         index.put(modelName, path);
     }
 

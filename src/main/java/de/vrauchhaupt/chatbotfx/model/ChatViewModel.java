@@ -54,16 +54,6 @@ public class ChatViewModel implements IMessaging {
             return returnValue;
 
         returnValue.addAll(messages);
-        /*if (SettingsManager.instance().getMessagesToStripForLLM() <= 0 ||
-                messages.size() <= SettingsManager.instance().getMessagesToStripForLLM() + 14)
-            returnValue.addAll(messages);
-        else {
-            IndexedOllamaChatMessage firstMessage = messages.getFirst(); // if it is a system (what should be, this is important)
-            if (firstMessage.getChatMessage().getRole().getRoleName().equals(OllamaChatMessageRole.SYSTEM.getRoleName())) {
-                returnValue.add(firstMessage);
-            }
-            returnValue.addAll(messages.subList(Math.max(0, messages.size() - SettingsManager.instance().getMessagesToStripForLLM()), messages.size()));
-        }*/
         return returnValue;
     }
 
