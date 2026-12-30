@@ -128,7 +128,7 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
         PrintingManager.instance().setPrintFunction(this);
 
         Platform.runLater(() -> textFieldUserInput.requestFocus());
-        containerChat.setScrollPaneParent( scrollPaneChat);
+        containerChat.setScrollPaneParent(scrollPaneChat);
         containerChat.heightProperty().addListener((observable, oldValue, newValue) -> {
             if (chechMenuItemAutoScroll.isSelected())
                 scrollPaneChat.setVvalue(1.0); // Scroll to the bottom
@@ -178,7 +178,6 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
             return;
         }
         choiceBoxModel.valueProperty().removeListener(modelCardSelectionChangeListener);
-        PiperManager.instance().reloadTtsModels();
         LlmModelCardManager.instance().reloadLlmModelFiles();
         List<LlmModelCardJson> availableModelCards = new ArrayList<>(LlmModelCardManager.instance().reloadModelCards());
         choiceBoxModel.getItems().setAll(availableModelCards);
@@ -440,7 +439,10 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
         if (!curUserPrompt.isEmpty())
             renderOnFxThread(DisplayRole.USER, curUserPrompt, IndexedOllamaChatMessage.newId());
 
-        doWithBlocking("ask AI assistant", () -> ChatViewModel.instance().ask(curSystemPrompt, curUserPrompt));
+        doWithBlocking("ask AI assistant", () -> ChatViewModel.instance().ask(
+                curSystemPrompt,
+                curUserPrompt,
+                LlmModelCardManager.instance().getSelectedLlModelCard()));
     }
 
     private String alterInput(String text) {

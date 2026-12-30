@@ -6,7 +6,7 @@
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="de.vrauchhaupt.chatbotfx.view.SettingsWindow"
-      prefWidth="600.0" spacing="15">
+      prefWidth="600.0" spacing="10">
     <VBox spacing="3">
         <Label text="Path To Chatbot Model Cards" style="-fx-font-weight:bold;"/>
         <HBox>
@@ -43,23 +43,33 @@
             <TextField fx:id="textFieldPathToPiper" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
             <Button fx:id="buttonPathToPiper"/>
         </HBox>
-        <Label text="" fx:id="warningPathToPiper"/>
     </VBox>
 
     <VBox spacing="3">
-        <Label text="Path to TTS Models (onnx)" style="-fx-font-weight:bold;"/>
+        <Label text="Path to Phonon (ptts)" style="-fx-font-weight:bold;"/>
         <HBox>
-        <TextField fx:id="textFieldPathToTtsModels" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-            <Button fx:id="buttonPathToTtsModels"/>
+            <TextField fx:id="textFieldPathToPhonon" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button fx:id="buttonPathToPhonon"/>
         </HBox>
-        <Label text="" fx:id="warningPathToTtsModels"/>
+    </VBox>
+
+    <VBox spacing="3">
+        <Label text="URL To Kokoro Fast API" style="-fx-font-weight:bold;"/>
+        <TextField fx:id="textFieldUrlToKokoro"/>
+    </VBox>
+
+    <VBox spacing="3">
+        <Label text="Speed for TTS (percentage)" style="-fx-font-weight:bold;"/>
+        <TextField fx:id="textFieldTtsSpeed"/>
     </VBox>
 
     <VBox spacing="3">
         <Label text="URL To WebUi Forge Server" style="-fx-font-weight:bold;"/>
-            <TextField fx:id="textFieldUrlToWebuiForgeHost"/>
+        <TextField fx:id="textFieldUrlToWebuiForgeHost"/>
         <Label text="" fx:id="warningUrlToWebuiForgeHost"/>
     </VBox>
+
+    <VBox VBox.vgrow="ALWAYS"></VBox>
 
     <HBox spacing="5">
         <Button fx:id="buttonSave" text="Save" defaultButton="true"/>

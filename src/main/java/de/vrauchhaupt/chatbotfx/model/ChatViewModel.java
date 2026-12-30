@@ -5,6 +5,7 @@ import de.vrauchhaupt.chatbotfx.helper.JsonHelper;
 import de.vrauchhaupt.chatbotfx.manager.*;
 import io.github.ollama4j.models.chat.OllamaChatMessage;
 import io.github.ollama4j.models.chat.OllamaChatMessageRole;
+import jakarta.validation.constraints.NotNull;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -12,16 +13,12 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class ChatViewModel implements IMessaging {
 
     private static ChatViewModel INSTANCE = null;
 
-    private final ChatbotLlmStreamHandler streamHandler = new ChatbotLlmStreamHandler();
     private final ObservableList<IndexedOllamaChatMessage> messages = FXCollections.observableArrayList();
     private int curImageIndex = 1;
 
@@ -57,10 +54,11 @@ public class ChatViewModel implements IMessaging {
         return returnValue;
     }
 
-    public void ask(String systemPrompt, String userPrompt) {
-
-        LlmModelCardJson selectedLlModelCard = LlmModelCardManager.instance().getSelectedLlModelCard();
-        if (trimmedHistory().isEmpty())
+    public void ask(String systemPrompt, String userPrompt, @NotNull LlmModelCardJson selectedLlModelCard) {
+        Objects.requireNonNull(selectedLlModelCard);
+        ChatbotLlmStreamHandler streamHandler = new ChatbotLlmStreamHandler(selectedLlModelCard);
+        //LlmModelCardJson selectedLlModelCard = LlmModelCardManager.instance().getSelectedLlModelCard();
+        if (trimmedHistory().isEmpty()) {
             OllamaManager.instance().systemNoticeAndAsk(
                     selectedLlModelCard.getSystem().replace("${NAME}", selectedLlModelCard.getModelCardName()),
                     userPrompt,
@@ -68,7 +66,7 @@ public class ChatViewModel implements IMessaging {
                     selectedLlModelCard,
                     streamHandler,
                     () -> logLn("Could not ask LLM '" + userPrompt + "'"));
-        else
+        } else {
             OllamaManager.instance().systemNoticeAndAsk(
                     systemPrompt,
                     userPrompt,
@@ -76,6 +74,7 @@ public class ChatViewModel implements IMessaging {
                     selectedLlModelCard,
                     streamHandler,
                     () -> logLn("Could not ask LLM '" + userPrompt + "'"));
+        }
 
     }
 

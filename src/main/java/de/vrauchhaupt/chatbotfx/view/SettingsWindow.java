@@ -3,7 +3,6 @@ package de.vrauchhaupt.chatbotfx.view;
 import de.vrauchhaupt.chatbotfx.ChatBot;
 import de.vrauchhaupt.chatbotfx.manager.OllamaManager;
 import de.vrauchhaupt.chatbotfx.manager.SettingsManager;
-import de.vrauchhaupt.chatbotfx.manager.StableDiffusionManager;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -47,17 +46,17 @@ public class SettingsWindow {
     @FXML
     private TextField textFieldUrlToOllamaHost;
     @FXML
-    private Label warningPathToPiper;
-    @FXML
     private TextField textFieldPathToPiper;
     @FXML
     private Button buttonPathToPiper;
     @FXML
-    private TextField textFieldPathToTtsModels;
+    private TextField textFieldPathToPhonon;
     @FXML
-    private Label warningPathToTtsModels;
+    private Button buttonPathToPhonon;
     @FXML
-    private Button buttonPathToTtsModels;
+    private TextField textFieldUrlToKokoro;
+    @FXML
+    private TextField textFieldTtsSpeed;
     @FXML
     private Label warningUrlToWebuiForgeHost;
     @FXML
@@ -67,23 +66,23 @@ public class SettingsWindow {
     public void initialize() {
         invisibleIfNoText(warningPathToLlmModelFiles);
         invisibleIfNoText(warningPathToModelCards);
-        invisibleIfNoText(warningPathToPiper);
-        invisibleIfNoText(warningPathToTtsModels);
         invisibleIfNoText(warningUrlToWebuiForgeHost);
         invisibleIfNoText(warningUrlToOllamaHost);
 
         createFileSelection(textFieldPathToLlmModelFiles, buttonPathToLlmModelFiles);
         createFileSelection(textFieldPathToPiper, buttonPathToPiper);
-        createFileSelection(textFieldPathToTtsModels, buttonPathToTtsModels);
+        createFileSelection(textFieldPathToPhonon, buttonPathToPhonon);
         createFileSelection(textFieldPathToModelCards, buttonPathToModelCards);
         textFieldPathToPiper.setText(SettingsManager.instance().getPathToPiper() == null ? "" : SettingsManager.instance().getPathToPiper().toAbsolutePath().toString());
-        textFieldPathToTtsModels.setText(SettingsManager.instance().getPathToTtsModelFiles() == null ? "" : SettingsManager.instance().getPathToTtsModelFiles().toAbsolutePath().toString());
+        textFieldPathToPhonon.setText(SettingsManager.instance().getPathToPhonon() == null ? "" : SettingsManager.instance().getPathToPhonon().toAbsolutePath().toString());
+        textFieldTtsSpeed.setText(SettingsManager.instance().getTtsSpeed() + "");
         textFieldPathToLlmModelFiles.setText(SettingsManager.instance().getPathToLlmModelFiles() == null ? "" : SettingsManager.instance().getPathToLlmModelFiles().toAbsolutePath().toString());
         textFieldStripMessagesForLlm.setText(SettingsManager.instance().getMessagesToStripForLLM() + "");
         textFieldPathToModelCards.setText(SettingsManager.instance().getPathToLlmModelCards() == null ? "" : SettingsManager.instance().getPathToLlmModelCards().toAbsolutePath().toString());
         textFieldUrlToWebuiForgeHost.setText(SettingsManager.instance().getWebuiForgeHost());
         textFieldStripMessagesForLlm.setText(SettingsManager.instance().getMessagesToStripForLLM() + "");
         textFieldUrlToOllamaHost.setText(SettingsManager.instance().getOllamaHost());
+        textFieldUrlToKokoro.setText(SettingsManager.instance().getKokoroHost());
 
         textFieldPathToLlmModelFiles.textProperty().addListener((obs, oldV, newV) -> isPathToLlmModelFilesValid());
         isPathToLlmModelFilesValid();
@@ -91,19 +90,12 @@ public class SettingsWindow {
         isStripMessagesForLlmValid();
         textFieldUrlToOllamaHost.textProperty().addListener((obs, oldV, newV) -> isOllamaHostValid());
         isOllamaHostValid();
-        textFieldUrlToWebuiForgeHost.textProperty().addListener((obs, oldV, newV) -> isWebuiForgeHostValid());
-        isWebuiForgeHostValid();
-        textFieldPathToPiper.textProperty().addListener((obs, oldV, newV) -> isPathToPiperValid());
-        isPathToPiperValid();
-        textFieldPathToTtsModels.textProperty().addListener((obs, oldV, newV) -> isPathToTtsModelsValid());
-        isPathToTtsModelsValid();
         textFieldPathToModelCards.textProperty().addListener((obs, oldV, newV) -> isPathToModelCardsValid());
         isPathToModelCardsValid();
 
         checkButtonSaveState();
         buttonQuit.setOnAction(this::buttonQuitClicked);
         Platform.runLater(() -> textFieldPathToModelCards.requestFocus());
-
     }
 
     private void checkButtonSaveState() {
@@ -115,10 +107,6 @@ public class SettingsWindow {
         if (warningPathToLlmModelFiles.getText() != null && !warningPathToLlmModelFiles.getText().isEmpty())
             return false;
         if (warningPathToModelCards.getText() != null && !warningPathToModelCards.getText().isEmpty())
-            return false;
-        if (warningPathToPiper.getText() != null && !warningPathToPiper.getText().isEmpty())
-            return false;
-        if (warningPathToTtsModels.getText() != null && !warningPathToTtsModels.getText().isEmpty())
             return false;
         if (warningStripMessagesForLlm.getText() != null && !warningStripMessagesForLlm.getText().isEmpty())
             return false;
@@ -167,15 +155,6 @@ public class SettingsWindow {
         labelWarning.setText("");
     }
 
-    private void isWebuiForgeHostValid() {
-        if (!StableDiffusionManager.instance().checkWebUiForgeIsRunning()) {
-            warningUrlToWebuiForgeHost.setText("The WebUI_Forge Server seems not to be running. Try starting it with 'run.bat' or check the host / port.");
-        } else {
-            warningUrlToWebuiForgeHost.setText("");
-        }
-        checkButtonSaveState();
-    }
-
     private void isOllamaHostValid() {
         if (!OllamaManager.instance().checkOllamaServerRunning()) {
             warningUrlToOllamaHost.setText("The OLLAMA Server seems not to be running. Try starting it with 'ollama serve' or check the host / port.");
@@ -197,16 +176,6 @@ public class SettingsWindow {
 
     private void isPathToLlmModelFilesValid() {
         validateDirectoryExists(textFieldPathToLlmModelFiles, warningPathToLlmModelFiles, x -> x.toString().endsWith(".gguf"), "*.gguf");
-        checkButtonSaveState();
-    }
-
-    private void isPathToPiperValid() {
-        validateDirectoryExists(textFieldPathToPiper, warningPathToPiper, x -> "piper.exe".equals(x.getFileName().toString()), "piper.exe");
-        checkButtonSaveState();
-    }
-
-    private void isPathToTtsModelsValid() {
-        validateDirectoryExists(textFieldPathToTtsModels, warningPathToTtsModels, x -> x.toString().endsWith(".onnx"), "*.onnx");
         checkButtonSaveState();
     }
 
@@ -244,16 +213,23 @@ public class SettingsWindow {
 
     public void persist() {
         SettingsManager.instance().setPathToPiper(new File(textFieldPathToPiper.getText()).toPath());
-        SettingsManager.instance().setPathToTtsModelFiles(new File(textFieldPathToTtsModels.getText()).toPath());
+        SettingsManager.instance().setPathToPhonon(new File(textFieldPathToPhonon.getText()).toPath());
         SettingsManager.instance().setPathToLlmModelFiles(new File(textFieldPathToLlmModelFiles.getText()).toPath());
         SettingsManager.instance().setPathToLlmModelCards(new File(textFieldPathToModelCards.getText()).toPath());
         try {
             int amountOfMessages = Integer.parseInt(textFieldStripMessagesForLlm.getText());
             SettingsManager.instance().setMessagesToStripForLLM(amountOfMessages);
         } catch (NumberFormatException ignore) {
-            // intentionally do not react on this, then the input is invalid
+            SettingsManager.instance().setMessagesToStripForLLM(25);
+        }
+        try {
+            int ttsSpeed = Integer.parseInt(textFieldTtsSpeed.getText());
+            SettingsManager.instance().setTtsSpeed(ttsSpeed);
+        } catch (NumberFormatException ignore) {
+            SettingsManager.instance().setTtsSpeed(100);
         }
         SettingsManager.instance().setWebuiForgeHost(textFieldUrlToWebuiForgeHost.getText());
         SettingsManager.instance().setOllamaHost(textFieldUrlToOllamaHost.getText());
+        SettingsManager.instance().setKokoroHost(textFieldUrlToKokoro.getText());
     }
 }

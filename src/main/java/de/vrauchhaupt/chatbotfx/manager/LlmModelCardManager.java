@@ -156,12 +156,8 @@ public class LlmModelCardManager extends AbstractManager {
                             .setSystem("You are a robot answering questions.")
                             .setLlmModel(getAvailableLlmOllamaModels().get(0).getModelName());
                     Path defaultModelCard = pathToModelCards.resolve("Default.json");
-                    try {
-                        JsonHelper.objectWriter().writeValue(defaultModelCard.toFile(), defaultCard);
-                        deserializeAndEndToAvailableModelCards(defaultModelCard);
-                    } catch (IOException e) {
-                        throw new RuntimeException("Cannot write default model card to '" + defaultModelCard.toAbsolutePath() + "'", e);
-                    }
+                    JsonHelper.objectWriter().writeValue(defaultModelCard.toFile(), defaultCard);
+                    deserializeAndEndToAvailableModelCards(defaultModelCard);
                     availableModelCards.add(defaultCard);
                 } else if (!getAvailableLlmModelFiles().isEmpty()) {
                     LlmModelCardJson defaultCard = new LlmModelCardJson()
@@ -169,12 +165,8 @@ public class LlmModelCardManager extends AbstractManager {
                             .setSystem("You are a robot answering questions.")
                             .setLlmModel(getAvailableLlmModelFiles().keySet().iterator().next());
                     Path defaultModelCard = pathToModelCards.resolve("Default.json");
-                    try {
-                        JsonHelper.objectWriter().writeValue(defaultModelCard.toFile(), defaultCard);
-                        deserializeAndEndToAvailableModelCards(defaultModelCard);
-                    } catch (IOException e) {
-                        throw new RuntimeException("Cannot write default model card to '" + defaultModelCard.toAbsolutePath() + "'", e);
-                    }
+                    JsonHelper.objectWriter().writeValue(defaultModelCard.toFile(), defaultCard);
+                    deserializeAndEndToAvailableModelCards(defaultModelCard);
                     availableModelCards.add(defaultCard);
                 } else {
                     throw new RuntimeException("There is no model card in '" + SettingsManager.instance().getPathToLlmModelCards().toAbsolutePath() +

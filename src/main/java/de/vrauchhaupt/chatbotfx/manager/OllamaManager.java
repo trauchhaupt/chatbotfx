@@ -8,12 +8,15 @@ import de.vrauchhaupt.chatbotfx.model.LlmModelCardJson;
 import io.github.ollama4j.Ollama;
 import io.github.ollama4j.exceptions.OllamaException;
 import io.github.ollama4j.models.chat.*;
+import io.github.ollama4j.models.request.ThinkMode;
 import io.github.ollama4j.models.response.Model;
 import io.github.ollama4j.utils.Options;
 import io.github.ollama4j.utils.OptionsBuilder;
 import jakarta.validation.constraints.NotNull;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -26,6 +29,7 @@ import java.util.stream.Collectors;
 
 public class OllamaManager extends AbstractManager {
 
+    private static final Logger LOGGER = LogManager.getLogger(OllamaManager.class);
     private static final long REQUEST_TIMEOUT_SECONDS = 360L;
     private static final boolean VERBOSE = false;
     private static OllamaManager INSTANCE;
@@ -56,7 +60,6 @@ public class OllamaManager extends AbstractManager {
 
     public Ollama newOllamaApi() {
         Ollama ollamaAPI = new Ollama(SettingsManager.instance().getOllamaHost());
-        ollamaAPI.setMetricsEnabled(false);
         ollamaAPI.setRequestTimeoutSeconds(REQUEST_TIMEOUT_SECONDS);
         return ollamaAPI;
     }
@@ -66,7 +69,7 @@ public class OllamaManager extends AbstractManager {
             newOllamaApi().listModels();
             return true;
         } catch (Exception e) {
-            logLn("Ollama is not obviously not running, because of " + e.getMessage());
+            LOGGER.warn("Ollama is not running : {}", e.getMessage());
             return false;
         }
     }
@@ -78,7 +81,7 @@ public class OllamaManager extends AbstractManager {
             working.set(true);
             models = newOllamaApi().listModels();
         } catch (Exception e) {
-            logLn("Could not list models from ollama server", e);
+            LOGGER.warn("Could not list models from ollama server", e);
             models = new ArrayList<>();
         } finally {
             working.set(false);
@@ -95,7 +98,7 @@ public class OllamaManager extends AbstractManager {
             working.set(true);
             newOllamaApi().deleteModel(curModelToUnload, false);
         } catch (Exception e) {
-            logLn("Could not delete model '" + curModelToUnload + "' from ollama server", e);
+            LOGGER.warn("Could not delete model '" + curModelToUnload + "' from ollama server", e);
         } finally {
             working.set(false);
         }
@@ -106,8 +109,8 @@ public class OllamaManager extends AbstractManager {
         ArrayList<IndexedOllamaChatMessage> messagesToSummarize = new ArrayList<>(messages);
         Options options = new OptionsBuilder()
                 .setTemperature(0)
-                .setTopP(model.getTop_p())
-                .setTopK(model.getTop_k())
+                .setTopP(model.getTopP())
+                .setTopK(model.getTopK())
                 .setRepeatPenalty(1.5f)
                 .setRepeatLastN(64)
                 .build();
@@ -116,16 +119,16 @@ public class OllamaManager extends AbstractManager {
                 .map(IndexedOllamaChatMessage::getChatMessage)
                 .collect(Collectors.toList());
         collect.add(new OllamaChatMessage(OllamaChatMessageRole.SYSTEM, "Create a LLM prompt about the story so far. It should be short and simple and describe one person out of this story."));
-        OllamaChatRequest chatRequest = new OllamaChatRequest(model.getLlmModel(), false, collect)
+        OllamaChatRequest chatRequest = new OllamaChatRequest(model.getLlmModel(), ThinkMode.DISABLED, collect)
                 .withOptions(options);
         try {
             OllamaChatResult chatResult = chat(chatRequest, null);
             List<OllamaChatMessage> chatHistory = chatResult.getChatHistory();
             OllamaChatMessage pictureGenerationPrompt = chatHistory.getLast();
-            logLn("Painting the picture with the following command:\n" + pictureGenerationPrompt.getResponse());
+            LOGGER.debug("Painting the picture with the following command:\n" + pictureGenerationPrompt.getResponse());
             ChatBot.chatMainWindow.fileNewImageRendering(pictureGenerationPrompt.getResponse());
         } catch (Exception e) {
-            logLn("Could not summarize ", e);
+            LOGGER.error("Could not summarize ", e);
         }
     }
 
@@ -134,8 +137,8 @@ public class OllamaManager extends AbstractManager {
         ArrayList<IndexedOllamaChatMessage> messagesToSummarize = new ArrayList<>(messages);
         Options options = new OptionsBuilder()
                 .setTemperature(1.1f)
-                .setTopP(model.getTop_p())
-                .setTopK(model.getTop_k())
+                .setTopP(model.getTopP())
+                .setTopK(model.getTopK())
                 .setRepeatPenalty(1.5f)
                 .setRepeatLastN(64)
                 .build();
@@ -144,18 +147,18 @@ public class OllamaManager extends AbstractManager {
                 .map(IndexedOllamaChatMessage::getChatMessage)
                 .collect(Collectors.toList());
         collect.add(new OllamaChatMessage(OllamaChatMessageRole.SYSTEM, "Summarize the history up to now in about 200 words."));
-        OllamaChatRequest chatRequest = new OllamaChatRequest(model.getLlmModel(), false, collect)
+        OllamaChatRequest chatRequest = new OllamaChatRequest(model.getLlmModel(), ThinkMode.DISABLED, collect)
                 .withOptions(options);
         try {
             OllamaChatResult chatResult = newOllamaApi().chat(chatRequest, null);
             List<OllamaChatMessage> chatHistory = chatResult.getChatHistory();
             OllamaChatMessage sumarization = chatHistory.getLast();
             sumarization.setRole(OllamaChatMessageRole.SYSTEM);
-            logLn("Summarized to the following:\n" + sumarization);
+            LOGGER.info("Summarized to the following:\n" + sumarization);
             messagesToSummarize.removeFirst(); // first message is always the intro
             ChatViewModel.instance().replaceChatHistory(messagesToSummarize, sumarization);
         } catch (Exception e) {
-            logLn("Could not summarize ", e);
+            LOGGER.error("Could not summarize ", e);
         }
     }
 
@@ -167,23 +170,22 @@ public class OllamaManager extends AbstractManager {
                                    Runnable onAskingFailure) {
 
         if (currentAskingThread != null) {
-            logLn("Asking currently in action");
+            LOGGER.info("Asking currently in action");
             onAskingFailure.run();
         }
 
         Options options = new OptionsBuilder()
                 .setTemperature(model.getTemperature())
-                .setTopP(model.getTop_p())
-                .setTopK(model.getTop_k())
-                .setRepeatPenalty(1.3f)
-                .setRepeatLastN(128)
+                .setTopP(model.getTopP())
+                .setTopK(model.getTopK())
+                .setRepeatPenalty(model.getRepetitionPenalty())
+                .setRepeatLastN(model.getRepeatLastN())
                 .build();
-
 
         List<OllamaChatMessage> messagesToSend = messages.stream()
                 .map(IndexedOllamaChatMessage::getChatMessage)
                 .collect(Collectors.toList());
-        OllamaChatRequest ollamaChatRequestModel = new OllamaChatRequest(model.getLlmModel(), false, messagesToSend)
+        OllamaChatRequest ollamaChatRequestModel = new OllamaChatRequest(model.getLlmModel(), ThinkMode.DISABLED, messagesToSend)
                 .withOptions(options);
 
         if (systemNotice != null && !systemNotice.trim().isEmpty()) {
@@ -191,7 +193,7 @@ public class OllamaManager extends AbstractManager {
             Path modelCardsDirectory = SettingsManager.instance().getPathToLlmModelCards();
             Path path = modelCardsDirectory.resolve(LlmModelCardManager.instance().getSelectedLlModelCard().getModelCardName() + ".png");
             if (Files.exists(path) && messages.isEmpty()) {
-                //logLn("Attaching image '" + path + "' to LLM message.");
+                LOGGER.debug("Attaching image '" + path + "' to LLM message.");
                 ollamaChatRequestModel.withMessage(OllamaChatMessageRole.SYSTEM, systemNotice);
             } else {
                 ollamaChatRequestModel.withMessage(OllamaChatMessageRole.SYSTEM, systemNotice);
@@ -204,11 +206,9 @@ public class OllamaManager extends AbstractManager {
             ollamaChatRequestModel.withMessage(OllamaChatMessageRole.USER, message);
         }
         working.set(true);
-        int newChatMessageId = IndexedOllamaChatMessage.newId();
-        streamHandler.setChatMessageIndex(newChatMessageId);
         currentAskingThread = ThreadManager.instance().startThread("Asking Ollama Thread", () -> {
                     try {
-                        logLn(ollamaChatRequestModel.getMessages().stream()
+                        LOGGER.info(ollamaChatRequestModel.getMessages().stream()
                                 .map(x -> x.getRole() + ":" + x.getResponse())
                                 .collect(Collectors.joining("\n")));
                         OllamaChatResult chatResult = chat(ollamaChatRequestModel, null);
@@ -216,7 +216,6 @@ public class OllamaManager extends AbstractManager {
                             throw new RuntimeException("Error code " + chatResult.getResponseModel().getError() + " was given!");
                         }
                         streamHandler.accept(chatResult.getResponseModel());
-                        streamHandler.inputHasStopped();
                         List<IndexedOllamaChatMessage> fullHistory = ChatViewModel.instance().getFullHistory();
                         int messagesToStripForLLM = SettingsManager.instance().getMessagesToStripForLLM();
                         if (fullHistory.size() > messagesToStripForLLM + 7) {
@@ -301,18 +300,18 @@ public class OllamaManager extends AbstractManager {
                           Runnable llmModelCouldNotBeLoaded) {
         Map.Entry<String, Path> llmModelFileForModelCard = LlmModelCardManager.instance().findLlmModelFileForModelCard(llmModelCard);
         if (llmModelFileForModelCard == null || llmModelFileForModelCard.getKey() == null || llmModelFileForModelCard.getValue() == null) {
-            logLn("Model card is null somewhere");
+            LOGGER.warn("Model card is null somewhere");
             llmModelCouldNotBeLoaded.run();
             return;
         }
 
         if (!Files.isRegularFile(llmModelFileForModelCard.getValue())) {
-            logLn("Could not write modelfile for llm model at '" + llmModelFileForModelCard.getValue() + "'");
+            LOGGER.warn("Could not write modelfile for llm model at '" + llmModelFileForModelCard.getValue() + "'");
             llmModelCouldNotBeLoaded.run();
             return;
         }
         if (currentLoadingThread != null) {
-            logLn("Loading already in progress");
+            LOGGER.warn("Loading already in progress");
             llmModelCouldNotBeLoaded.run();
             return;
         }
@@ -324,7 +323,7 @@ public class OllamaManager extends AbstractManager {
                             doModelLoad(llmModelCard, llmModelFileForModelCard);
                             llmModelCardWasLoaded.accept(llmModelCard);
                         } catch (Exception e) {
-                            logLn("Could not load model", e);
+                            LOGGER.error("Could not load model", e);
                             llmModelCouldNotBeLoaded.run();
                         } finally {
                             working.set(false);
@@ -332,7 +331,7 @@ public class OllamaManager extends AbstractManager {
                     },
                     x -> currentLoadingThread = null);
         } catch (Exception e) {
-            logLn("Could not create model by model file '" + llmModelCard.getLlmModel() + "'", e);
+            LOGGER.error("Could not create model by model file '" + llmModelCard.getLlmModel() + "'", e);
         }
     }
 
@@ -346,14 +345,14 @@ public class OllamaManager extends AbstractManager {
             try {
                 currentLoadingThread.interrupt();
             } catch (Exception e) {
-                logLn("Could not interrupt loading thread", e);
+                LOGGER.error("Could not interrupt loading thread", e);
             }
         }
         if (currentAskingThread != null) {
             try {
                 currentAskingThread.interrupt();
             } catch (Exception e) {
-                logLn("Could not interrupt loading asking", e);
+                LOGGER.error("Could not interrupt loading asking", e);
             }
         }
     }
@@ -363,7 +362,7 @@ public class OllamaManager extends AbstractManager {
         long startDate = new Date().getTime();
         long size = 0;
         Path debugFile = null;
-        request.setThink(false);
+        request.setThink(ThinkMode.DISABLED);
         request.setUseTools(false);
         request.setTools(new ArrayList<>());
         try {

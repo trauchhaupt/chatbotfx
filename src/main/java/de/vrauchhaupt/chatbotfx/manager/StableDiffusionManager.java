@@ -1,14 +1,17 @@
 package de.vrauchhaupt.chatbotfx.manager;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.vrauchhaupt.chatbotfx.helper.JsonHelper;
 import de.vrauchhaupt.chatbotfx.model.ChatViewModel;
 import de.vrauchhaupt.chatbotfx.model.LlmModelCardJson;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,13 +23,11 @@ import java.nio.file.Path;
 import java.util.Base64;
 
 public class StableDiffusionManager extends AbstractManager {
-
     public static final int GENERATED_IMAGE_WIDTH = 256; // 256
     public static final int GENERATED_IMAGE_HEIGHT = 384; //384
-
     public static final int UPSCALED_GENERATED_IMAGE_WIDTH = 3 * GENERATED_IMAGE_WIDTH;
     public static final int UPSCALED_GENERATED_IMAGE_HEIGHT = 3 * GENERATED_IMAGE_WIDTH;
-
+    private static final Logger LOGGER = LogManager.getLogger(StableDiffusionManager.class);
     private static StableDiffusionManager INSTANCE = null;
     private boolean webUiWasRunningAtStart = true;
 
@@ -50,12 +51,14 @@ public class StableDiffusionManager extends AbstractManager {
             // Check HTTP response code
             int responseCode = connection.getResponseCode();
             // HTTP codes in 200-299 range indicate success
-            webUiWasRunningAtStart =  responseCode >= 200 && responseCode < 300;
+            webUiWasRunningAtStart = responseCode >= 200 && responseCode < 300;
 
+        } catch (ConnectException e) {
+            LOGGER.warn("Could not connect to webUi_forge URL: " + SettingsManager.instance().getWebuiForgeHost());
+            webUiWasRunningAtStart = false;
         } catch (IOException e) {
             // Exception indicates URL did not resolve
-            System.err.println("Failed to resolve webUi_forge URL: " + SettingsManager.instance().getWebuiForgeHost());
-            e.printStackTrace();
+            LOGGER.error("Could not connect to webUi_forge URL: " + SettingsManager.instance().getWebuiForgeHost(), e);
             webUiWasRunningAtStart = false;
         }
         return webUiWasRunningAtStart;
@@ -109,7 +112,7 @@ public class StableDiffusionManager extends AbstractManager {
             if (modelStyle != null && !modelStyle.isEmpty()) {
                 ArrayNode stylesNode = objectMapper.createArrayNode();
                 stylesNode.add(modelStyle);
-                payload.put("styles", stylesNode);
+                payload.set("styles", stylesNode);
             }
             String payloadString = payload.toString();
 

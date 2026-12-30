@@ -1,5 +1,7 @@
 package de.vrauchhaupt.chatbotfx.manager;
 
+import de.vonrauchhaupt.javatts.NarratorService;
+import de.vonrauchhaupt.javatts.PropertyKeysEnum;
 import de.vrauchhaupt.chatbotfx.ChatBot;
 import de.vrauchhaupt.chatbotfx.helper.JsonHelper;
 import de.vrauchhaupt.chatbotfx.model.SettingsJson;
@@ -12,27 +14,34 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Properties;
 
 import static de.vrauchhaupt.chatbotfx.helper.JsonHelper.objectWriter;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
 public class SettingsManager extends AbstractManager {
 
+    private static final Logger LOGGER = LogManager.getLogger(SettingsManager.class);
     private static final String DEFAULT_OLLAMA_HOST = "http://localhost:11434/";
+    private static final String DEFAULT_KOKORO_HOST = "http://localhost:8880/";
     private static final String DEFAULT_WEBUI_FORGE_HOST = "http://localhost:7860/";
     private static final Path SETTINGS_FILE = Paths.get(".", "chatbot_config.json");
 
     private static SettingsManager INSTANCE = null;
     private final SimpleObjectProperty<Path> pathToPiper = new SimpleObjectProperty<>();
+    private final SimpleObjectProperty<Path> pathToPhonon = new SimpleObjectProperty<>();
+    private final SimpleStringProperty kokoroHost = new SimpleStringProperty(DEFAULT_KOKORO_HOST);
+    private final IntegerProperty ttsSpeed = new SimpleIntegerProperty(105);
     private final SimpleObjectProperty<Path> pathToLlmModelCards = new SimpleObjectProperty<>();
     private final SimpleObjectProperty<Path> pathToLlmModelFiles = new SimpleObjectProperty<>();
-    private final SimpleObjectProperty<Path> pathToTtsModelFiles = new SimpleObjectProperty<>();
     private final SimpleStringProperty selectedLlmModelCard = new SimpleStringProperty();
     private final SimpleStringProperty ollamaHost = new SimpleStringProperty(DEFAULT_OLLAMA_HOST);
     private final SimpleStringProperty webuiForgeHost = new SimpleStringProperty(DEFAULT_WEBUI_FORGE_HOST);
@@ -49,9 +58,11 @@ public class SettingsManager extends AbstractManager {
 
     private SettingsManager() {
         pathToPiper.addListener(saveToFileListener);
+        pathToPhonon.addListener(saveToFileListener);
+        kokoroHost.addListener(saveToFileListener);
+        ttsSpeed.addListener(saveToFileListener);
         pathToLlmModelCards.addListener(saveToFileListener);
         pathToLlmModelFiles.addListener(saveToFileListener);
-        pathToTtsModelFiles.addListener(saveToFileListener);
         selectedLlmModelCard.addListener(saveToFileListener);
         ollamaHost.addListener(saveToFileListener);
         webuiForgeHost.addListener(saveToFileListener);
@@ -78,12 +89,9 @@ public class SettingsManager extends AbstractManager {
     }
 
     private void saveToFile() {
-        try {
-            logLn("Saving settings to file");
-            objectWriter().writeValue(SETTINGS_FILE.toFile(), toJsonObject());
-        } catch (IOException e) {
-            throw new RuntimeException("Could not save settings to '" + SETTINGS_FILE.toAbsolutePath() + "'", e);
-        }
+        logLn("Saving settings to file");
+        objectWriter().writeValue(SETTINGS_FILE.toFile(), toJsonObject());
+        submitPropertiesToTts();
     }
 
     @Override
@@ -97,6 +105,26 @@ public class SettingsManager extends AbstractManager {
 
     public SettingsManager setPathToPiper(Path pathToPiper) {
         this.pathToPiper.set(pathToPiper);
+        return this;
+    }
+
+    public Path getPathToPhonon() {
+        return pathToPhonon.get();
+    }
+
+    public SettingsManager setPathToPhonon(Path pathToPhonon) {
+        this.pathToPhonon.set(pathToPhonon);
+        return this;
+    }
+
+    public String getKokoroHost() {
+        return kokoroHost.get();
+    }
+
+    public SettingsManager setKokoroHost(String kokoroHost) {
+        if (kokoroHost == null || kokoroHost.isEmpty())
+            kokoroHost = DEFAULT_KOKORO_HOST;
+        this.kokoroHost.set(kokoroHost);
         return this;
     }
 
@@ -116,19 +144,6 @@ public class SettingsManager extends AbstractManager {
     public SettingsManager setPathToLlmModelFiles(Path pathToLlmModelFiles) {
         this.pathToLlmModelFiles.set(pathToLlmModelFiles);
         return this;
-    }
-
-    public Path getPathToTtsModelFiles() {
-        return pathToTtsModelFiles.get();
-    }
-
-    public SettingsManager setPathToTtsModelFiles(Path pathToTtsModelFiles) {
-        this.pathToTtsModelFiles.set(pathToTtsModelFiles);
-        return this;
-    }
-
-    public SimpleObjectProperty<Path> pathToTtsModelFilesProperty() {
-        return pathToTtsModelFiles;
     }
 
     public String getSelectedLlmModelCard() {
@@ -202,36 +217,34 @@ public class SettingsManager extends AbstractManager {
         return this;
     }
 
-    public IntegerProperty messagesToStripForLLMProperty() {
-        return messagesToStripForLLM;
-    }
-
     public SettingsJson toJsonObject() {
         return new SettingsJson()
                 .setPathToPiper(getPathToPiper() == null ? null : getPathToPiper().toAbsolutePath().toString())
+                .setPathToPhonon(getPathToPhonon() == null ? null : getPathToPhonon().toAbsolutePath().toString())
+                .setKokoroHost(getKokoroHost())
                 .setPathToLlmModelCards(getPathToLlmModelCards().toAbsolutePath().toString())
                 .setPathToLlmModelFiles(getPathToLlmModelFiles().toAbsolutePath().toString())
-                .setPathToTtsModelFiles(getPathToTtsModelFiles().toAbsolutePath().toString())
                 .setOllamaHost(getOllamaHost())
                 .setSelectedLlmModelCard(getSelectedLlmModelCard())
                 .setMessagesToStripForLlm(getMessagesToStripForLLM());
-
     }
 
     public void fromJsonObject(SettingsJson settingsJson) {
         isLoadingInProgress = true;
         try {
             setPathToPiper(settingsJson.getPathToPiper() == null ? null : Paths.get(settingsJson.getPathToPiper()));
+            setPathToPhonon(settingsJson.getPathToPhonon() == null ? null : Paths.get(settingsJson.getPathToPhonon()));
+            setKokoroHost(settingsJson.getKokoroHost());
 
             setPathToLlmModelFiles(settingsJson.getPathToLlmModelFiles() == null ? null : Paths.get(settingsJson.getPathToLlmModelFiles()));
             LlmModelCardManager.instance().reloadLlmModelFiles();
             setPathToLlmModelCards(settingsJson.getPathToLlmModelCards() == null ? null : Paths.get(settingsJson.getPathToLlmModelCards()));
             LlmModelCardManager.instance().reloadModelCards();
 
-            setPathToTtsModelFiles(settingsJson.getPathToTtsModelFiles() == null ? null : Paths.get(settingsJson.getPathToTtsModelFiles()));
             setSelectedLlmModelCard(settingsJson.getSelectedLlmModelCard());
             setOllamaHost(settingsJson.getOllamaHost());
             setMessagesToStripForLLM(settingsJson.getMessagesToStripForLlm());
+            submitPropertiesToTts();
         } catch (Exception e) {
             throw new RuntimeException("Could not load settings from SettingsJson", e);
         } finally {
@@ -239,18 +252,22 @@ public class SettingsManager extends AbstractManager {
         }
     }
 
+    private void submitPropertiesToTts() {
+        Properties properties = new Properties();
+        if (getPathToPhonon() != null && Files.exists(getPathToPhonon()))
+            properties.setProperty(PropertyKeysEnum.PHONON_HOME.name(), getPathToPhonon().toAbsolutePath().toString());
+        if (getPathToPiper() != null && Files.exists(getPathToPiper()))
+            properties.setProperty(PropertyKeysEnum.PIPER_EXE_HOME.name(), getPathToPiper().toAbsolutePath().toString());
+        if (getKokoroHost() != null && !getKokoroHost().isBlank())
+            properties.setProperty(PropertyKeysEnum.KOKORO_FAST_API_URL.name(), getKokoroHost().trim());
+
+        NarratorService.initialize(properties);
+        NarratorService.setTempo(getTtsSpeedAsFloat());
+    }
 
     public boolean checkAllSettingsValid() {
         if (!OllamaManager.instance().checkOllamaServerRunning()) {
             System.err.println("Ollama is not up and running");
-            return false;
-        }
-        if (!PiperManager.instance().checkPiperIsAvailable()) {
-            System.err.println("Piper is not available");
-            return false;
-        }
-        if (!PiperManager.instance().checkTtsModelFilesExists()) {
-            System.err.println("No TTS models are found");
             return false;
         }
         if (!StableDiffusionManager.instance().checkWebUiForgeIsRunning()) {
@@ -268,7 +285,6 @@ public class SettingsManager extends AbstractManager {
 
         return true;
     }
-
 
     public boolean assertAllSettingsValid() {
         boolean tmpValid = checkAllSettingsValid();
@@ -306,10 +322,23 @@ public class SettingsManager extends AbstractManager {
             dialogStage.setScene(new Scene(settingsMainNode));
             dialogStage.showAndWait();
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("Could not load settings window", e);
             return false;
         }
         return true;
+    }
+
+    public float getTtsSpeedAsFloat() {
+        return ttsSpeed.get() / 100f;
+    }
+
+    public int getTtsSpeed() {
+        return ttsSpeed.get();
+    }
+
+    public SettingsManager setTtsSpeed(int ttsSpeed) {
+        this.ttsSpeed.set(ttsSpeed);
+        return this;
     }
 
     public boolean isLoadingInProgress() {

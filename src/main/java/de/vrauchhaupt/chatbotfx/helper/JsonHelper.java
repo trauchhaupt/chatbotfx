@@ -1,12 +1,9 @@
 package de.vrauchhaupt.chatbotfx.helper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.validation.constraints.NotNull;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -17,7 +14,6 @@ public class JsonHelper {
     public static ObjectMapper objectMapper() {
         if (objectMapper == null) {
             objectMapper = new ObjectMapper();
-            objectMapper.registerModule(new JavaTimeModule());
         }
 
         return objectMapper;
@@ -31,20 +27,12 @@ public class JsonHelper {
 
     @NotNull
     public static String serialize(@NotNull Object object) {
-        try {
-            return objectWriter().writeValueAsString(object);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("Could not deserialize '" + object + "'", e);
-        }
+        return objectWriter().writeValueAsString(object);
     }
 
     public static <T> T loadFromFile(Path path, Class<T> clazz) {
         if (!Files.exists(path))
             return null;
-        try {
-            return objectMapper().readValue(path.toFile(), clazz);
-        } catch (IOException e) {
-            throw new RuntimeException("Could not read json from file '" + path.toAbsolutePath() + "'", e);
-        }
+        return objectMapper().readValue(path.toFile(), clazz);
     }
 }

@@ -7,12 +7,16 @@ public class LlmModelCardJson extends AbstractJson implements Comparable<LlmMode
     private String modelCardName = "";
     private String llmModel = "";
     private float temperature = 1.0f;
-    private float top_p = 0.9f;
-    private int top_k = 50;
+    private float topP = 0.9f;
+    private int topK = 50;
+    private float repetitionPenalty = 1.3f;
+    private int repeatLastN = 128;
     private String system = "";
     private String txt2ImgModel = "";
     private String txt2ImgModelStyle = "";
-    private String ttsModel = "en_GB_alba-medium";
+    private String ttsProduct = "";
+    private String ttsModel = "";
+    private String ttsVoice = "";
 
     public String getLlmModel() {
         return llmModel;
@@ -41,21 +45,21 @@ public class LlmModelCardJson extends AbstractJson implements Comparable<LlmMode
         return this;
     }
 
-    public float getTop_p() {
-        return top_p;
+    public float getTopP() {
+        return topP;
     }
 
-    public LlmModelCardJson setTop_p(float top_p) {
-        this.top_p = top_p;
+    public LlmModelCardJson setTopP(float topP) {
+        this.topP = topP;
         return this;
     }
 
-    public int getTop_k() {
-        return top_k;
+    public int getTopK() {
+        return topK;
     }
 
-    public LlmModelCardJson setTop_k(int top_k) {
-        this.top_k = top_k;
+    public LlmModelCardJson setTopK(int topK) {
+        this.topK = topK;
         return this;
     }
 
@@ -86,6 +90,51 @@ public class LlmModelCardJson extends AbstractJson implements Comparable<LlmMode
         return this;
     }
 
+    public String getTtsModel() {
+        return ttsModel;
+    }
+
+    public LlmModelCardJson setTtsModel(String ttsModel) {
+        this.ttsModel = ttsModel;
+        return this;
+    }
+
+    public String getTtsProduct() {
+        return ttsProduct;
+    }
+
+    public LlmModelCardJson setTtsProduct(String ttsProduct) {
+        this.ttsProduct = ttsProduct;
+        return this;
+    }
+
+    public String getTtsVoice() {
+        return ttsVoice;
+    }
+
+    public LlmModelCardJson setTtsVoice(String ttsVoice) {
+        this.ttsVoice = ttsVoice;
+        return this;
+    }
+
+    public float getRepetitionPenalty() {
+        return repetitionPenalty;
+    }
+
+    public LlmModelCardJson setRepetitionPenalty(float repetitionPenalty) {
+        this.repetitionPenalty = repetitionPenalty;
+        return this;
+    }
+
+    public int getRepeatLastN() {
+        return repeatLastN;
+    }
+
+    public LlmModelCardJson setRepeatLastN(int repeatLastN) {
+        this.repeatLastN = repeatLastN;
+        return this;
+    }
+
     @Override
     public boolean equals(Object object) {
         if (this == object) return true;
@@ -102,14 +151,5 @@ public class LlmModelCardJson extends AbstractJson implements Comparable<LlmMode
     @Override
     public int compareTo(LlmModelCardJson o) {
         return Comparator.comparing(LlmModelCardJson::getModelCardName).compare(this, o);
-    }
-
-    public String getTtsModel() {
-        return ttsModel;
-    }
-
-    public LlmModelCardJson setTtsModel(String ttsModel) {
-        this.ttsModel = ttsModel;
-        return this;
     }
 }

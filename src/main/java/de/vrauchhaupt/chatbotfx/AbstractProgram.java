@@ -12,6 +12,7 @@ import io.github.ollama4j.models.chat.OllamaChatMessage;
 import io.github.ollama4j.models.chat.OllamaChatMessageRole;
 import io.github.ollama4j.models.chat.OllamaChatRequest;
 import io.github.ollama4j.models.chat.OllamaChatResult;
+import io.github.ollama4j.models.request.ThinkMode;
 import io.github.ollama4j.utils.Options;
 import io.github.ollama4j.utils.OptionsBuilder;
 
@@ -23,7 +24,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.DateFormat;
-import java.util.*;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public abstract class AbstractProgram implements IPrintFunction {
     public static final long OLLAMA_TIMEOUT = 3600L;
@@ -74,7 +78,7 @@ public abstract class AbstractProgram implements IPrintFunction {
         List<OllamaChatMessage> newHistory = ChatMessageHelper.limitToMaxAmout(sceneJson, curModel, chatHistory, 5);
         newHistory.add(new OllamaChatMessage(OllamaChatMessageRole.SYSTEM, "Create an AI prompt of not more than 150 words. It shall be used to create a picture for the previous storyline. Do not retell or develop the story further. Simply describe the people and the scene"));
 
-        OllamaChatRequest chatRequest = new OllamaChatRequest(curModel.getLlmModel(), false, newHistory)
+        OllamaChatRequest chatRequest = new OllamaChatRequest(curModel.getLlmModel(), ThinkMode.DISABLED, newHistory)
                 .withOptions(options)
                 .withMessages(newHistory);
         OllamaChatResult chat = OllamaManager.instance().chat(chatRequest, null);

@@ -1,5 +1,6 @@
 package de.vrauchhaupt.chatbotfx;
 
+import de.vonrauchhaupt.javatts.helper.Log4JHelper;
 import de.vrauchhaupt.chatbotfx.manager.SettingsManager;
 import de.vrauchhaupt.chatbotfx.manager.ThreadManager;
 import de.vrauchhaupt.chatbotfx.model.ChatViewModel;
@@ -39,6 +40,7 @@ public class ChatBot extends Application {
     @Override
     public void start(Stage primaryStage) {
         try {
+            Log4JHelper.initDefault();
             Screen primaryScreen = Screen.getPrimary();
             mainStage = primaryStage;
             Thread.currentThread().setUncaughtExceptionHandler(ThreadManager.instance());
