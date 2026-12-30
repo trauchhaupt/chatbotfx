@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="de.vrauchhaupt.chatbotfx.view.ModelEditorWindow"
+      prefWidth="600.0" spacing="10">
+    <VBox spacing="3">
+        <Label text="Name" style="-fx-font-weight:bold;"/>
+        <TextField fx:id="textFieldName" maxWidth="Infinity"/>
+    </VBox>
+    <VBox spacing="3">
+        <Label text="Description" style="-fx-font-weight:bold;"/>
+        <TextArea fx:id="textAreaDescription" VBox.vgrow="ALWAYS" prefColumnCount="8" maxWidth="Infinity" wrapText="true"/>
+    </VBox>
+    <VBox spacing="3">
+        <Label text="LLM Model" style="-fx-font-weight:bold;"/>
+        <ComboBox fx:id="comboboxLlmModel" maxWidth="Infinity" editable="true"/>
+    </VBox>
+    <VBox spacing="3">
+        <Label text="Temperature" style="-fx-font-weight:bold;"/>
+        <TextField fx:id="textFieldTemperature" maxWidth="Infinity"/>
+    </VBox>
+    <VBox spacing="3">
+        <Label text="TopP / TopK" style="-fx-font-weight:bold;"/>
+        <HBox spacing="3">
+            <TextField fx:id="textFieldTopP" maxWidth="Infinity"/>
+            <TextField fx:id="textFieldTopK" maxWidth="Infinity"/>
+        </HBox>
+    </VBox>
+
+    <VBox spacing="3">
+        <Label text="Repetition Last N/ Penalty" style="-fx-font-weight:bold;"/>
+        <HBox spacing="3">
+            <TextField fx:id="textFieldRepitionLastN" maxWidth="Infinity"/>
+            <TextField fx:id="textFieldRepitionPenalty" maxWidth="Infinity"/>
+        </HBox>
+    </VBox>
+
+    <VBox spacing="3">
+        <Label text="Txt2Image Model / Style" style="-fx-font-weight:bold;"/>
+        <HBox spacing="3">
+            <TextField fx:id="textFieldTxt2ImageModel" maxWidth="Infinity"/>
+            <TextField fx:id="textFieldTxt2ImageStyle" maxWidth="Infinity"/>
+        </HBox>
+    </VBox>
+
+    <VBox spacing="3">
+        <Label text="Txt2Speech Model / Style" style="-fx-font-weight:bold;"/>
+        <HBox spacing="3">
+            <ComboBox fx:id="comboBoxProduct" maxWidth="Infinity"/>
+            <ComboBox fx:id="comboBoxModel" maxWidth="Infinity"/>
+            <ComboBox fx:id="comboBoxVoice" maxWidth="Infinity"/>
+        </HBox>
+    </VBox>
+
+    <VBox VBox.vgrow="ALWAYS"></VBox>
+
+    <HBox spacing="5">
+        <Button fx:id="buttonSave" text="Save" defaultButton="true"/>
+        <Button fx:id="buttonCancel" text="Cancel" defaultButton="true"/>
+    </HBox>
+    <padding>
+        <Insets topRightBottomLeft="10"/>
+    </padding>
+
+</VBox>

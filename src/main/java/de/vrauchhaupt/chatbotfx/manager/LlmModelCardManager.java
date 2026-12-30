@@ -1,28 +1,39 @@
 package de.vrauchhaupt.chatbotfx.manager;
 
+import de.vrauchhaupt.chatbotfx.ChatBot;
 import de.vrauchhaupt.chatbotfx.helper.JsonHelper;
 import de.vrauchhaupt.chatbotfx.model.LlmModelCardJson;
+import de.vrauchhaupt.chatbotfx.view.ModelEditorWindow;
 import io.github.ollama4j.models.response.Model;
+import jakarta.validation.constraints.NotNull;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Stream;
 
 public class LlmModelCardManager extends AbstractManager {
+    private static final Logger LOGGER = LogManager.getLogger(LlmModelCardManager.class);
     private static LlmModelCardManager INSTANCE = null;
     private final ObjectProperty<LlmModelCardJson> selectedLlModelCard = new SimpleObjectProperty<>();
     private final ObjectProperty<Model> usedLlmModel = new SimpleObjectProperty<>();
     private List<LlmModelCardJson> availableModelCards = null;
     private List<Model> availableLlmOllamaModels = null;
     private Map<String, Path> availableLlmModelFiles = null;
+    private List<ChangeListener<List<LlmModelCardJson>>> llmModelCardsListeners = new ArrayList<>();
 
     private LlmModelCardManager() {
         selectedLlModelCard.addListener((observable, oldValue, newValue) -> llmModelHasChanged(newValue));
@@ -99,7 +110,6 @@ public class LlmModelCardManager extends AbstractManager {
             try (Stream<Path> dirListing = Files.list(pathToModelCards)) {
                 availableLlmModelFiles = new HashMap<>();
                 dirListing.forEach(x -> addToModelFileIndex(availableLlmModelFiles, x));
-
             } catch (IOException e) {
                 throw new RuntimeException("Could not load model cards from '" + pathToModelCards.toAbsolutePath() + "'", e);
             }
@@ -173,6 +183,7 @@ public class LlmModelCardManager extends AbstractManager {
                             "' and no gguf files in '" + SettingsManager.instance().getPathToLlmModelFiles().toAbsolutePath() + "'");
                 }
             }
+            llmModelCardsListeners.forEach(x -> x.changed(null, new ArrayList<>(), availableModelCards));
         }
         return availableModelCards;
     }
@@ -221,6 +232,37 @@ public class LlmModelCardManager extends AbstractManager {
         }
     }
 
+    public void editModelCard(@NotNull LlmModelCardJson modelCard) {
+        Objects.requireNonNull(modelCard);
+        try {
+            URL resource = getClass().getResource("/de/vrauchhaupt/chatbotfx/view/ModelEditorWindow.fxml");
+            FXMLLoader loader = new FXMLLoader(resource);
+            Parent settingsMainNode = loader.load();
+            ModelEditorWindow modelEditorWindow = loader.getController();
+            modelEditorWindow.setModel(modelCard);
+
+            // Create a new stage for the dialog
+            Stage dialogStage = new Stage();
+            modelEditorWindow.setOnSaveClicked(x ->
+            {
+                LlmModelCardJson selectedModel = modelEditorWindow.getEditedModel();
+                Path pathToModelCards = SettingsManager.instance().getPathToLlmModelCards();
+                Path modelCardFile = pathToModelCards.resolve(selectedModel.getModelCardName() + ".json");
+                JsonHelper.objectWriter().writeValue(modelCardFile, selectedModel);
+                reloadModelCards();
+                dialogStage.close();
+            });
+            modelEditorWindow.setOnCancel(x -> dialogStage.close());
+            dialogStage.setTitle("Model '" + modelCard.getModelCardName() + "' - Edit");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(ChatBot.mainStage);
+            dialogStage.setScene(new Scene(settingsMainNode));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            LOGGER.error("Could not load settings window", e);
+        }
+    }
+
     @Override
     public boolean isWorking() {
         return false;
@@ -251,5 +293,13 @@ public class LlmModelCardManager extends AbstractManager {
 
     public boolean checkIfLlmModelFilesExist() {
         return availableLlmModelFiles != null && !availableLlmModelFiles.isEmpty();
+    }
+
+    public void addModelCardChangeListener(ChangeListener<List<LlmModelCardJson>> listener) {
+        llmModelCardsListeners.add(listener);
+    }
+
+    public void removeModelCardChangeListener(ChangeListener<List<LlmModelCardJson>> listener) {
+        llmModelCardsListeners.remove(listener);
     }
 }

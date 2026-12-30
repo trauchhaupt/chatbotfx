@@ -38,12 +38,13 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
     @FXML
     private MenuItem menuItemReloadModels;
     @FXML
-    private CheckMenuItem chechMenuItemAutoScroll;
+    private CheckMenuItem checkMenuItemAutoScroll;
     @FXML
     private CheckMenuItem menuItemTts;
     @FXML
     private CheckMenuItem menuItemTxt2Img;
-
+    @FXML
+    public Menu menuEditModel;
     @FXML
     private Button buttonSend;
     @FXML
@@ -96,6 +97,7 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
         buttonClear.setOnAction(this::buttonClearClicked);
         buttonSave.setOnAction(this::buttonSaveClicked);
         buttonLoad.setOnAction(this::buttonLoadClicked);
+        LlmModelCardManager.instance().addModelCardChangeListener((obs, oldV, newV) -> recreateMenuEditModels(newV));
 
         List<LlmModelCardJson> availableModelCards = new ArrayList<>();
         try {
@@ -130,7 +132,7 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
         Platform.runLater(() -> textFieldUserInput.requestFocus());
         containerChat.setScrollPaneParent(scrollPaneChat);
         containerChat.heightProperty().addListener((observable, oldValue, newValue) -> {
-            if (chechMenuItemAutoScroll.isSelected())
+            if (checkMenuItemAutoScroll.isSelected())
                 scrollPaneChat.setVvalue(1.0); // Scroll to the bottom
         });
         scrollPaneChat.widthProperty().addListener((oldV, newV, value) ->
@@ -161,6 +163,14 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
 
     }
 
+    private void recreateMenuEditModels(List<LlmModelCardJson> newV) {
+        menuEditModel.getItems().clear();
+        for (LlmModelCardJson llmModelCardJson : newV) {
+            MenuItem editModelMenuItem = new MenuItem(llmModelCardJson.getModelCardName());
+            editModelMenuItem.setOnAction(x -> LlmModelCardManager.instance().editModelCard(llmModelCardJson));
+            menuEditModel.getItems().add(editModelMenuItem);
+        }
+    }
 
     private void buttonCancelClicked(ActionEvent actionEvent) {
         if (!Platform.isFxApplicationThread()) {

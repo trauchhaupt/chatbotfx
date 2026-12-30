@@ -13,6 +13,7 @@ module chatbotfx {
     requires tools.jackson.core;
     requires tools.jackson.databind;
     requires de.vonrauchhaupt.javatts;
+    requires javafx.base;
 
     exports de.vrauchhaupt.chatbotfx to javafx.controls, javafx.graphics, javafx.fxml;
     exports de.vrauchhaupt.chatbotfx.view to javafx.controls, javafx.graphics, javafx.fxml;
