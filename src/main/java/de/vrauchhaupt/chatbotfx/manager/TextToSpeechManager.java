@@ -5,15 +5,15 @@ import de.vrauchhaupt.chatbotfx.model.LlmModelCardJson;
 import de.vrauchhaupt.chatbotfx.model.TtsSentence;
 import jakarta.validation.constraints.NotNull;
 
-public class PiperManager extends AbstractManager {
-    private static PiperManager INSTANCE = null;
+public class TextToSpeechManager extends AbstractManager {
+    private static TextToSpeechManager INSTANCE = null;
 
-    public PiperManager() {
+    public TextToSpeechManager() {
     }
 
-    public static PiperManager instance() {
+    public static TextToSpeechManager instance() {
         if (INSTANCE == null)
-            INSTANCE = new PiperManager();
+            INSTANCE = new TextToSpeechManager();
         return INSTANCE;
     }
 

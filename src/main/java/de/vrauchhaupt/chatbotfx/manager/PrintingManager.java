@@ -4,15 +4,19 @@ import de.vrauchhaupt.chatbotfx.model.ChatViewModel;
 import de.vrauchhaupt.chatbotfx.model.ControlledThread;
 import de.vrauchhaupt.chatbotfx.model.DisplayRole;
 import de.vrauchhaupt.chatbotfx.model.TtsSentence;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PrintingManager extends AbstractManager {
+    private static final Logger LOGGER = LogManager.getLogger(PrintingManager.class);
     private static PrintingManager INSTANCE = null;
     private final AtomicBoolean currentlyPrinting = new AtomicBoolean(false);
     private final Queue<TtsSentence> queueToWrite = new LinkedList<>();
+    private TtsSentence currentSentence = null;
     private IPrintFunction printFunction = null;
 
     public PrintingManager() {
@@ -26,36 +30,36 @@ public class PrintingManager extends AbstractManager {
     }
 
     public void addToPrintingQueue(TtsSentence ttsSentence) {
-        //logLn("Adding to PQ '" + ttsSentence.getText() + "'");
+        LOGGER.info("Adding to PrintingQueue '" + ttsSentence.getText() + "'");
         queueToWrite.add(ttsSentence);
     }
 
     private void printSentences(ControlledThread thread) {
         while (!queueToWrite.isEmpty() && thread.shallThreadRun()) {
             currentlyPrinting.set(true);
-            TtsSentence ttsSentence = queueToWrite.poll();
-            if (ttsSentence == null)
+            currentSentence = queueToWrite.poll();
+            if (currentSentence == null)
                 continue;
-            //logLn("Printing PQ '" + ttsSentence.getText() + "'");
+            LOGGER.info("Printing Sentence from PrintingQueue '" + currentSentence.getText() + "'");
             int textWidth = 0;
             boolean firstWord = true;
-            ChatViewModel.instance().appendAssistant(ttsSentence);
-            for (String word : ttsSentence.getWords()) {
+            ChatViewModel.instance().appendAssistant(currentSentence);
+            for (String word : currentSentence.getWords()) {
                 if (!firstWord) {
-                    out(" ", ttsSentence.getChatMessageIndex());
+                    out(" ", currentSentence.getChatMessageIndex());
                 } else {
                     firstWord = false;
                 }
-                out(word, ttsSentence.getChatMessageIndex());
+                out(word, currentSentence.getChatMessageIndex());
 
                 textWidth = textWidth + word.length();
                 thread.waitAWhile();
             }
-            nextLine(ttsSentence.getChatMessageIndex());
+            nextLine(currentSentence.getChatMessageIndex());
             currentlyPrinting.set(false);
 
             // wait until the sentence was spoken
-            while (!ttsSentence.wasSpoken() && thread.shallThreadRun())
+            while (!currentSentence.wasSpoken() && thread.shallThreadRun())
                 thread.waitAWhile();
         }
     }
@@ -81,6 +85,10 @@ public class PrintingManager extends AbstractManager {
     }
 
     public void cancelWork() {
+        LOGGER.info("Cleared the PrintingQueue");
+        if (currentSentence != null)
+            currentSentence.informSpoken();
+        queueToWrite.forEach(TtsSentence::informSpoken);
         queueToWrite.clear();
     }
 

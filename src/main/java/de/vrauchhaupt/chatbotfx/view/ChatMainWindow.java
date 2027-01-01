@@ -20,6 +20,8 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -30,9 +32,11 @@ import java.util.Comparator;
 import java.util.List;
 
 public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
+    private static final Logger LOGGER = LogManager.getLogger(ChatMainWindow.class);
 
     private static final float WAITING_CIRCLE_SIZE = 7;
-
+    @FXML
+    public Menu menuEditModel;
     @FXML
     private MenuItem menuItemBaseSettings;
     @FXML
@@ -43,8 +47,6 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
     private CheckMenuItem menuItemTts;
     @FXML
     private CheckMenuItem menuItemTxt2Img;
-    @FXML
-    public Menu menuEditModel;
     @FXML
     private Button buttonSend;
     @FXML
@@ -177,9 +179,23 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
             Platform.runLater(() -> buttonCancelClicked(actionEvent));
             return;
         }
-        PrintingManager.instance().cancelWork();
-        OllamaManager.instance().cancelWork();
-        PiperManager.instance().cancelWork();
+
+        try {
+            PrintingManager.instance().cancelWork();
+        } catch (Exception e) {
+            LOGGER.error("Could not PrintManager work", e);
+        }
+        try {
+            TextToSpeechManager.instance().cancelWork();
+        } catch (Exception e) {
+            LOGGER.error("Could not cancel Text2Speech work", e);
+        }
+        try {
+
+            OllamaManager.instance().cancelWork();
+        } catch (Exception e) {
+            LOGGER.error("Could not cancel ollama work", e);
+        }
     }
 
     public void buttonReloadModelsClicked(ActionEvent actionEvent) {
@@ -338,7 +354,7 @@ public class ChatMainWindow implements IPrintFunction, IChatBoxViewComponent {
 
         boolean jobInProgress = blocking ||
                 PrintingManager.instance().isWorking() ||
-                PiperManager.instance().isWorking() ||
+                TextToSpeechManager.instance().isWorking() ||
                 OllamaManager.instance().isWorking();
         if (oldJobInProgress == jobInProgress)
             return;

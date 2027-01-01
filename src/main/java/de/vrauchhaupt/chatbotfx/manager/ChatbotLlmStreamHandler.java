@@ -56,7 +56,7 @@ public class ChatbotLlmStreamHandler implements IMessaging, OllamaChatTokenHandl
             splittedMessage = cleanWith(splittedMessage).trim();
             TtsSentence ttsSentence = new TtsSentence(splittedMessage, chatMessageIndex);
             PrintingManager.instance().addToPrintingQueue(ttsSentence);
-            PiperManager.instance().fileSentence(modelCard, ttsSentence);
+            TextToSpeechManager.instance().fileSentence(modelCard, ttsSentence);
         }
     }
 }
